@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel de Despachos — NAD Argentina</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #0f0f1a;
+      color: white;
+      min-height: 100vh;
+    }
+
+    /* HEADER */
+    .header {
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      padding: 16px 28px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 3px solid #e94560;
+      flex-wrap: wrap; gap: 10px;
+    }
+    .header-left h1 { font-size: 22px; color: #e94560; }
+    .header-left p  { font-size: 13px; color: #aaa; }
+    .header-right { display: flex; align-items: center; gap: 12px; }
+
+    /* PULSE indicator */
+    .live-indicator {
+      display: flex; align-items: center; gap: 8px;
+      background: #1a2e1a; padding: 8px 14px;
+      border-radius: 20px; border: 1px solid #27ae60;
+    }
+    .live-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #27ae60;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity:1; transform:scale(1); }
+      50%      { opacity:.4; transform:scale(.8); }
+    }
+    .live-text { font-size: 13px; color: #27ae60; font-weight: bold; }
+
+    /* KPIs */
+    .kpis {
+      display: flex; gap: 12px; padding: 16px 24px;
+      flex-wrap: wrap;
+    }
+    .kpi {
+      background: #16213e;
+      border-radius: 14px;
+      padding: 16px 24px;
+      flex: 1; min-width: 140px;
+      border-left: 4px solid;
+      text-align: center;
+    }
+    .kpi .num  { font-size: 34px; font-weight: bold; }
+    .kpi .lbl  { font-size: 13px; color: #aaa; margin-top: 4px; }
+    .kpi.total { border-color: #3498db; }
+    .kpi.hoy   { border-color: #27ae60; }
+    .kpi.desp1 { border-color: #e94560; }
+    .kpi.desp2 { border-color: #f39c12; }
+
+    /* Filtros */
+    .filtros {
+      padding: 0 24px 12px;
+      display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+    }
+    .filtros label { font-size: 14px; color: #aaa; }
+    select, input {
+      padding: 9px 14px;
+      border-radius: 9px;
+      border: 1px solid #0f3460;
+      background: #16213e;
+      color: white;
+      font-size: 14px;
+    }
+    .btn-export {
+      padding: 9px 18px;
+      border: none; border-radius: 9px;
+      background: #27ae60;
+      color: white; font-weight: bold;
+      cursor: pointer; font-size: 14px;
+    }
+    .btn-export:hover { opacity:.85; }
+
+    /* Tabla */
+    .tabla-wrap {
+      padding: 0 24px 24px;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%; border-collapse: collapse;
+      font-size: 14px;
+    }
+    thead th {
+      background: #16213e;
+      padding: 14px 12px;
+      text-align: left;
+      color: #aaa;
+      font-weight: 600;
+      border-bottom: 2px solid #0f3460;
+      white-space: nowrap;
+    }
+    tbody tr {
+      border-bottom: 1px solid #1a1a2e;
+      transition: background .15s;
+    }
+    tbody tr:hover { background: #16213e; }
+    tbody tr.nuevo { animation: fadeIn .5s ease; }
+    @keyframes fadeIn {
+      from { background: #1a3a1a; }
+      to   { background: transparent; }
+    }
+    tbody td { padding: 13px 12px; vertical-align: middle; }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px; border-radius: 20px;
+      font-size: 12px; font-weight: bold;
+      white-space: nowrap;
+    }
+    .badge-enviado  { background: #1a3a1a; color: #27ae60; }
+    .badge-desp1    { background: #2c1515; color: #e94560; }
+    .badge-desp2    { background: #2c2000; color: #f39c12; }
+    .badge-default  { background: #1a2a3a; color: #3498db; }
+    .cod-track {
+      font-family: monospace;
+      font-size: 13px;
+      color: #3498db;
+      word-break: break-all;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #555;
+    }
+    .empty-state .icon { font-size: 56px; margin-bottom: 12px; }
+    .empty-state p     { font-size: 16px; }
+
+    /* Toast nuevo despacho */
+    .toast-nuevo {
+      position: fixed; top: 20px; right: 20px;
+      background: #1a3a1a; border: 2px solid #27ae60;
+      border-radius: 14px; padding: 16px 22px;
+      z-index: 9999; opacity: 0; transition: opacity .3s;
+      max-width: 320px;
+    }
+    .toast-nuevo.show { opacity: 1; }
+    .toast-nuevo .tn-titulo { font-size: 15px; font-weight: bold; color: #27ae60; }
+    .toast-nuevo .tn-cod    { font-size: 13px; color: #aaa; margin-top: 4px; font-family: monospace; }
+
+    /* Búsqueda highlight */
+    mark { background: #e94560; color: white; border-radius: 2px; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>📦 Panel de Despachos — NAD Argentina</h1>
+    <p id="ultima-actualizacion">Actualizando…</p>
+  </div>
+  <div class="header-right">
+    <div class="live-indicator">
+      <div class="live-dot"></div>
+      <span class="live-text">EN VIVO</span>
+    </div>
+    <a href="/api/exportar?clave={{ admin_password }}" class="btn-export">⬇️ Exportar JSON</a>
+  </div>
+</div>
+
+<!-- KPIs -->
+<div class="kpis">
+  <div class="kpi total">
+    <div class="num" id="kpi-total">0</div>
+    <div class="lbl">Total despachados</div>
+  </div>
+  <div class="kpi hoy">
+    <div class="num" id="kpi-hoy">0</div>
+    <div class="lbl">Hoy</div>
+  </div>
+  {% for d in despachantes %}
+  <div class="kpi desp{{ loop.index }}">
+    <div class="num" id="kpi-desp-{{ loop.index0 }}">0</div>
+    <div class="lbl">{{ d }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Filtros -->
+<div class="filtros">
+  <label>Buscar:</label>
+  <input type="text" id="buscar" placeholder="Código, pedido, despachante…" oninput="renderTabla()">
+  <label>Despachante:</label>
+  <select id="filtro-desp" onchange="renderTabla()">
+    <option value="">Todos</option>
+    {% for d in despachantes %}
+    <option value="{{ d }}">{{ d }}</option>
+    {% endfor %}
+  </select>
+  <label>Fecha:</label>
+  <input type="date" id="filtro-fecha" onchange="renderTabla()">
+  <button class="btn-export" onclick="limpiarFiltros()">🔄 Limpiar</button>
+</div>
+
+<!-- Tabla -->
+<div class="tabla-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Código de Tracking</th>
+        <th>N° Pedido</th>
+        <th>Despachante</th>
+        <th>Estado</th>
+        <th>Fecha</th>
+        <th>Hora</th>
+      </tr>
+    </thead>
+    <tbody id="tbody">
+      <tr>
+        <td colspan="7">
+          <div class="empty-state">
+            <div class="icon">📭</div>
+            <p>Aún no hay despachos registrados</p>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Toast nuevo despacho -->
+<div class="toast-nuevo" id="toast-nuevo">
+  <div class="tn-titulo">✅ Nuevo despacho registrado</div>
+  <div class="tn-cod" id="toast-nuevo-cod"></div>
+</div>
+
+<script>
+  const ADMIN_PASSWORD = "{{ admin_password }}";
+  const DESPACHANTES   = {{ despachantes | tojson }};
+
+  let todosDespachos = [];
+  let ultimoTotal    = 0;
+  const hoy          = new Date().toLocaleDateString("es-AR", {day:"2-digit",month:"2-digit",year:"numeric"}).replace(/\//g,"/");
+
+  async function polling() {
+    try {
+      const resp = await fetch(`/api/despachos?clave=${ADMIN_PASSWORD}&desde=0`);
+      const data = await resp.json();
+      if (!data.ok) return;
+
+      const esPrimera = todosDespachos.length === 0;
+      const hayNuevos = data.total > ultimoTotal;
+
+      todosDespachos = data.nuevos;
+
+      if (!esPrimera && hayNuevos) {
+        const ultimo = todosDespachos[todosDespachos.length - 1];
+        mostrarToastNuevo(ultimo);
+        // Sonido (si el navegador lo permite)
+        try { new Audio("data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAA...").play(); } catch(e) {}
+      }
+
+      ultimoTotal = data.total;
+      renderTabla();
+      actualizarKPIs();
+      document.getElementById("ultima-actualizacion").textContent =
+        "Última actualización: " + new Date().toLocaleTimeString("es-AR");
+    } catch(e) {}
+  }
+
+  function renderTabla() {
+    const buscar     = document.getElementById("buscar").value.toLowerCase();
+    const filtrDesp  = document.getElementById("filtro-desp").value;
+    const filtrFecha = document.getElementById("filtro-fecha").value;
+
+    let filtrados = todosDespachos.filter(d => {
+      const txt = `${d.codigo} ${d.n_pedido} ${d.despachante}`.toLowerCase();
+      const matchBuscar = !buscar || txt.includes(buscar);
+      const matchDesp   = !filtrDesp  || d.despachante === filtrDesp;
+      // Convertir fecha filtro a formato dd/mm/yyyy
+      let matchFecha = true;
+      if (filtrFecha) {
+        const [y,m,dia] = filtrFecha.split("-");
+        const fechaFmt  = `${dia}/${m}/${y}`;
+        matchFecha = d.fecha === fechaFmt;
+      }
+      return matchBuscar && matchDesp && matchFecha;
+    });
+
+    // Ordenar más recientes primero
+    filtrados = filtrados.slice().reverse();
+
+    const tbody = document.getElementById("tbody");
+    if (filtrados.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7">
+        <div class="empty-state">
+          <div class="icon">🔍</div>
+          <p>Sin resultados para el filtro aplicado</p>
+        </div></td></tr>`;
+      return;
+    }
+
+    const hl = (txt) => {
+      if (!buscar || !txt) return txt || "";
+      return String(txt).replace(new RegExp(`(${buscar})`, "gi"), "<mark>$1</mark>");
+    };
+
+    const colores = ["badge-desp1","badge-desp2","badge-default","badge-default"];
+    tbody.innerHTML = filtrados.map((d, i) => {
+      const idxDesp = DESPACHANTES.indexOf(d.despachante);
+      const clsBadge = idxDesp >= 0 ? colores[idxDesp] : "badge-default";
+      return `<tr class="${i === 0 && d.id === ultimoTotal ? 'nuevo' : ''}">
+        <td style="color:#555;font-size:13px;">${d.id}</td>
+        <td><span class="cod-track">${hl(d.codigo)}</span></td>
+        <td>${d.n_pedido ? '<b>#' + hl(d.n_pedido) + '</b>' : '<span style="color:#555">—</span>'}</td>
+        <td><span class="badge ${clsBadge}">${hl(d.despachante)}</span></td>
+        <td><span class="badge badge-enviado">${d.estado}</span></td>
+        <td style="color:#aaa;font-size:13px;">${d.fecha}</td>
+        <td style="color:#aaa;font-size:13px;">${d.hora}</td>
+      </tr>`;
+    }).join("");
+  }
+
+  function actualizarKPIs() {
+    document.getElementById("kpi-total").textContent = todosDespachos.length;
+    const despHoy = todosDespachos.filter(d => d.fecha === hoy);
+    document.getElementById("kpi-hoy").textContent = despHoy.length;
+    DESPACHANTES.forEach((nombre, i) => {
+      const el = document.getElementById(`kpi-desp-${i}`);
+      if (el) el.textContent = todosDespachos.filter(d => d.despachante === nombre).length;
+    });
+  }
+
+  function mostrarToastNuevo(despacho) {
+    const t = document.getElementById("toast-nuevo");
+    document.getElementById("toast-nuevo-cod").textContent =
+      `${despacho.codigo}  ·  ${despacho.despachante}` +
+      (despacho.n_pedido ? `  ·  #${despacho.n_pedido}` : "");
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 5000);
+  }
+
+  function limpiarFiltros() {
+    document.getElementById("buscar").value = "";
+    document.getElementById("filtro-desp").value = "";
+    document.getElementById("filtro-fecha").value = "";
+    renderTabla();
+  }
+
+  // Polling cada 4 segundos
+  polling();
+  setInterval(polling, 4000);
+</script>
+</body>
+</html>

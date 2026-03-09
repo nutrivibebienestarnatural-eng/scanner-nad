@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Escaneo de Despacho</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #0f0f1a;
+      color: white;
+      min-height: 100vh;
+    }
+    .header {
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      padding: 18px 20px 14px;
+      text-align: center;
+      border-bottom: 3px solid #e94560;
+    }
+    .header h1 { font-size: 22px; color: #e94560; letter-spacing: 1px; }
+    .header p  { font-size: 13px; color: #aaa; margin-top: 4px; }
+
+    .container { max-width: 480px; margin: 0 auto; padding: 16px; }
+
+    /* PASO 1: elegir nombre */
+    .card {
+      background: #16213e;
+      border-radius: 16px;
+      padding: 22px;
+      margin-bottom: 16px;
+      border: 1px solid #0f3460;
+    }
+    .card h2 { font-size: 15px; color: #e94560; margin-bottom: 14px; text-transform: uppercase; letter-spacing: 1px; }
+    select, input[type=text] {
+      width: 100%; padding: 14px 16px;
+      border-radius: 10px;
+      border: 2px solid #0f3460;
+      background: #0f0f1a;
+      color: white;
+      font-size: 17px;
+      margin-bottom: 0;
+      appearance: none;
+    }
+    select:focus, input:focus { border-color: #e94560; outline: none; }
+
+    .btn {
+      display: block; width: 100%;
+      padding: 18px;
+      border: none; border-radius: 14px;
+      font-size: 20px; font-weight: bold;
+      cursor: pointer;
+      transition: transform .1s, opacity .2s;
+      letter-spacing: .5px;
+    }
+    .btn:active { transform: scale(.97); opacity: .85; }
+    .btn-scan    { background: linear-gradient(135deg, #27ae60, #1e8449); color: white; font-size: 24px; padding: 22px; }
+    .btn-confirm { background: linear-gradient(135deg, #3498db, #1a5276); color: white; }
+    .btn-manual  { background: #2c2c3e; color: #aaa; font-size: 15px; padding: 13px; border: 1px solid #444; }
+    .btn-nuevo   { background: linear-gradient(135deg, #e94560, #c0392b); color: white; }
+
+    /* Resultado escaneo */
+    #scan-result {
+      display: none;
+      background: #0f3460;
+      border-radius: 12px;
+      padding: 16px;
+      margin: 14px 0;
+      text-align: center;
+      border: 2px solid #3498db;
+    }
+    #scan-result .codigo-label { font-size: 12px; color: #aaa; text-transform: uppercase; letter-spacing: 1px; }
+    #scan-result .codigo-valor { font-size: 22px; font-weight: bold; color: #3498db; word-break: break-all; margin: 6px 0; }
+
+    /* Toast notificacion */
+    .toast {
+      position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+      padding: 14px 28px; border-radius: 40px;
+      font-size: 16px; font-weight: bold;
+      z-index: 9999; opacity: 0;
+      transition: opacity .3s;
+      max-width: 90vw; text-align: center;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; }
+    .toast.ok    { background: #27ae60; color: white; }
+    .toast.error { background: #e74c3c; color: white; }
+    .toast.warn  { background: #f39c12; color: white; }
+
+    /* Historial local */
+    .historial-item {
+      background: #16213e;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      border-left: 4px solid #27ae60;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .historial-item .check { font-size: 22px; }
+    .historial-item .info  { flex: 1; }
+    .historial-item .info .cod  { font-size: 14px; font-weight: bold; color: #3498db; }
+    .historial-item .info .meta { font-size: 12px; color: #aaa; margin-top: 2px; }
+    .historial-item.dup { border-left-color: #f39c12; }
+
+    #paso1 { display: block; }
+    #paso2 { display: none; }
+    #paso3 { display: none; }
+
+    .step-indicator {
+      display: flex; gap: 8px; justify-content: center; margin: 14px 0;
+    }
+    .step { width: 10px; height: 10px; border-radius: 50%; background: #333; }
+    .step.active { background: #e94560; }
+    .step.done   { background: #27ae60; }
+
+    /* Video scanner */
+    #reader { width: 100%; border-radius: 12px; overflow: hidden; background: #000; min-height: 250px; }
+    #reader video { width: 100% !important; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📦 NAD Argentina</h1>
+  <p>Escaneo de despachos</p>
+</div>
+
+<div class="container">
+
+  <!-- Indicador pasos -->
+  <div class="step-indicator">
+    <div class="step active" id="dot1"></div>
+    <div class="step" id="dot2"></div>
+    <div class="step" id="dot3"></div>
+  </div>
+
+  <!-- PASO 1: elegir despachante -->
+  <div id="paso1">
+    <div class="card">
+      <h2>👤 Paso 1 — ¿Quién sos?</h2>
+      <select id="sel-despachante">
+        <option value="">— Elegí tu nombre —</option>
+        {% for d in despachantes %}
+        <option value="{{ d }}">{{ d }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="btn btn-scan" onclick="irPaso2()">📷 Siguiente → Escanear</button>
+  </div>
+
+  <!-- PASO 2: escanear -->
+  <div id="paso2">
+    <div class="card">
+      <h2>📷 Paso 2 — Escaneá la etiqueta</h2>
+      <div id="reader"></div>
+      <div id="scan-result">
+        <div class="codigo-label">Código detectado</div>
+        <div class="codigo-valor" id="codigo-detectado"></div>
+      </div>
+      <div style="margin-top:12px;">
+        <label style="font-size:13px;color:#aaa;">N° de pedido (opcional)</label>
+        <input type="text" id="input-pedido" placeholder="Ej: 3409" style="margin-top:6px;">
+      </div>
+    </div>
+    <button class="btn btn-manual" onclick="pedirManual()" style="margin-bottom:10px;">✏️ Cargar código a mano</button>
+    <button class="btn btn-confirm" id="btn-confirmar" onclick="confirmarDespacho()" style="display:none;">✅ Confirmar despacho</button>
+    <button class="btn btn-manual" onclick="volverPaso1()" style="margin-top:8px;">← Volver</button>
+  </div>
+
+  <!-- PASO 3: éxito -->
+  <div id="paso3">
+    <div class="card" style="text-align:center;">
+      <div style="font-size:64px;">✅</div>
+      <h2 style="font-size:20px;color:#27ae60;margin-top:10px;">¡Despacho registrado!</h2>
+      <div id="exito-codigo" style="font-size:16px;color:#3498db;margin:10px 0;word-break:break-all;"></div>
+      <div id="exito-meta"   style="font-size:13px;color:#aaa;"></div>
+    </div>
+    <button class="btn btn-scan" onclick="nuevoEscaneo()" style="margin-bottom:10px;">📷 Escanear otro</button>
+  </div>
+
+  <!-- Historial de esta sesión -->
+  <div id="historial-section" style="display:none;">
+    <p style="font-size:13px;color:#aaa;margin:16px 0 8px;">— Escaneados esta sesión —</p>
+    <div id="historial-lista"></div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- html5-qrcode para escaneo con cámara -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script>
+  let despachante = "";
+  let codigoEscaneado = "";
+  let scanner = null;
+  let historialSesion = [];
+
+  function irPaso2() {
+    despachante = document.getElementById("sel-despachante").value;
+    if (!despachante) { mostrarToast("Elegí tu nombre primero", "warn"); return; }
+    document.getElementById("paso1").style.display = "none";
+    document.getElementById("paso2").style.display = "block";
+    document.getElementById("dot1").className = "step done";
+    document.getElementById("dot2").className = "step active";
+    iniciarScanner();
+  }
+
+  function volverPaso1() {
+    pararScanner();
+    document.getElementById("paso2").style.display = "none";
+    document.getElementById("paso1").style.display = "block";
+    document.getElementById("dot1").className = "step active";
+    document.getElementById("dot2").className = "step";
+    codigoEscaneado = "";
+    document.getElementById("scan-result").style.display = "none";
+    document.getElementById("btn-confirmar").style.display = "none";
+  }
+
+  function nuevoEscaneo() {
+    document.getElementById("paso3").style.display = "none";
+    document.getElementById("paso2").style.display = "block";
+    document.getElementById("dot2").className = "step active";
+    document.getElementById("dot3").className = "step";
+    codigoEscaneado = "";
+    document.getElementById("scan-result").style.display = "none";
+    document.getElementById("btn-confirmar").style.display = "none";
+    document.getElementById("input-pedido").value = "";
+    iniciarScanner();
+  }
+
+  function iniciarScanner() {
+    if (scanner) { pararScanner(); }
+    scanner = new Html5Qrcode("reader");
+    scanner.start(
+      { facingMode: "environment" },
+      { fps: 12, qrbox: { width: 280, height: 160 } },
+      onScanExito,
+      () => {}
+    ).catch(err => {
+      mostrarToast("No se pudo acceder a la cámara. Usá carga manual.", "warn");
+    });
+  }
+
+  function pararScanner() {
+    if (scanner) {
+      scanner.stop().catch(() => {});
+      scanner = null;
+    }
+  }
+
+  function onScanExito(codigo) {
+    pararScanner();
+    codigoEscaneado = codigo.trim();
+    document.getElementById("codigo-detectado").textContent = codigoEscaneado;
+    document.getElementById("scan-result").style.display = "block";
+    document.getElementById("btn-confirmar").style.display = "block";
+    mostrarToast("¡Código detectado!", "ok");
+    // Vibrar si el dispositivo lo soporta
+    if (navigator.vibrate) navigator.vibrate(200);
+  }
+
+  function pedirManual() {
+    pararScanner();
+    const cod = prompt("Ingresá el código de tracking manualmente:");
+    if (cod && cod.trim()) {
+      onScanExito(cod.trim());
+    } else {
+      iniciarScanner();
+    }
+  }
+
+  async function confirmarDespacho() {
+    if (!codigoEscaneado) { mostrarToast("Escaneá un código primero", "warn"); return; }
+    const nPedido = document.getElementById("input-pedido").value.trim();
+    const btn = document.getElementById("btn-confirmar");
+    btn.disabled = true;
+    btn.textContent = "Enviando…";
+
+    try {
+      const resp = await fetch("/api/registrar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          codigo:      codigoEscaneado,
+          despachante: despachante,
+          n_pedido:    nPedido
+        })
+      });
+      const data = await resp.json();
+
+      if (data.ok) {
+        // Éxito
+        historialSesion.unshift({ codigo: codigoEscaneado, pedido: nPedido, ok: true });
+        actualizarHistorial();
+        document.getElementById("exito-codigo").textContent = codigoEscaneado;
+        document.getElementById("exito-meta").textContent =
+          `${despachante} · ${data.despacho.fecha} ${data.despacho.hora}` +
+          (nPedido ? ` · Pedido #${nPedido}` : "");
+        document.getElementById("paso2").style.display = "none";
+        document.getElementById("paso3").style.display = "block";
+        document.getElementById("dot2").className = "step done";
+        document.getElementById("dot3").className = "step active";
+      } else if (data.duplicado) {
+        mostrarToast(data.error, "warn");
+        historialSesion.unshift({ codigo: codigoEscaneado, pedido: nPedido, ok: false, msg: "Duplicado" });
+        actualizarHistorial();
+        btn.disabled = false;
+        btn.textContent = "✅ Confirmar despacho";
+      } else {
+        mostrarToast("Error: " + data.error, "error");
+        btn.disabled = false;
+        btn.textContent = "✅ Confirmar despacho";
+      }
+    } catch (e) {
+      mostrarToast("Sin conexión al servidor", "error");
+      btn.disabled = false;
+      btn.textContent = "✅ Confirmar despacho";
+    }
+  }
+
+  function actualizarHistorial() {
+    if (historialSesion.length === 0) return;
+    document.getElementById("historial-section").style.display = "block";
+    const lista = document.getElementById("historial-lista");
+    lista.innerHTML = historialSesion.map(h => `
+      <div class="historial-item ${h.ok ? '' : 'dup'}">
+        <div class="check">${h.ok ? '✅' : '⚠️'}</div>
+        <div class="info">
+          <div class="cod">${h.codigo}</div>
+          <div class="meta">${h.pedido ? '#' + h.pedido + ' · ' : ''}${h.ok ? 'Registrado' : h.msg || 'Error'}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function mostrarToast(msg, tipo) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.className = `toast ${tipo} show`;
+    setTimeout(() => { t.className = "toast"; }, 3000);
+  }
+</script>
+</body>
+</html>

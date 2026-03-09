@@ -1,0 +1,125 @@
+==========================================================
+  SISTEMA DE ESCANEO — NAD ARGENTINA
+  Guía de instalación paso a paso (sin saber programación)
+==========================================================
+
+ARCHIVOS DE ESTA CARPETA:
+  app.py             → el servidor web
+  requirements.txt   → librerías necesarias
+  Procfile           → instrucciones para Railway
+  templates/         → páginas web (celular y panel)
+
+----------------------------------------------------------
+PASO 1 — Crear cuenta en GitHub (gratis, 2 minutos)
+----------------------------------------------------------
+1. Ir a: https://github.com
+2. Click en "Sign up"
+3. Completar email, contraseña, nombre de usuario
+4. Verificar el email
+
+----------------------------------------------------------
+PASO 2 — Subir esta carpeta a GitHub
+----------------------------------------------------------
+1. Iniciar sesión en github.com
+2. Click en el botón verde "New" (arriba a la izquierda)
+3. Nombre del repositorio: scanner-nad (o el que quieras)
+4. Dejarlo en "Public"
+5. Click en "Create repository"
+6. En la página siguiente, hacer click en "uploading an existing file"
+7. Arrastrar TODOS los archivos de esta carpeta
+   (app.py, requirements.txt, Procfile, y la carpeta templates/)
+8. Click en "Commit changes"
+
+----------------------------------------------------------
+PASO 3 — Crear cuenta en Railway (gratis)
+----------------------------------------------------------
+1. Ir a: https://railway.app
+2. Click en "Start a New Project"
+3. Click en "Login with GitHub"
+4. Autorizar Railway
+
+----------------------------------------------------------
+PASO 4 — Desplegar en Railway
+----------------------------------------------------------
+1. En Railway, click en "New Project"
+2. Click en "Deploy from GitHub repo"
+3. Elegir el repositorio "scanner-nad"
+4. Railway lo detecta automáticamente y lo despliega
+
+Esperar 1-2 minutos. Cuando diga "Active" ya está online.
+
+----------------------------------------------------------
+PASO 5 — Configurar contraseñas y despachantes
+----------------------------------------------------------
+En Railway, ir a tu proyecto → Settings → Variables
+
+Agregar estas variables (click en "+ New Variable"):
+
+  ADMIN_PASSWORD   = (la contraseña que quieras para tu panel)
+  DESPACHANTES     = Nombre1,Nombre2
+  SECRET_KEY       = (cualquier texto largo, ej: nadargentina2024secret)
+
+Ejemplo:
+  ADMIN_PASSWORD = mipassword123
+  DESPACHANTES   = Maria,Juan
+  SECRET_KEY     = nadargentina2024secreto
+
+----------------------------------------------------------
+PASO 6 — Obtener las URLs
+----------------------------------------------------------
+En Railway → tu proyecto → click en el dominio (algo como
+"scanner-nad-production.up.railway.app")
+
+Tenés 2 URLs:
+  PARA EL DESPACHANTE (celular):
+    https://scanner-nad-production.up.railway.app/
+
+  PARA VOS (panel de control):
+    https://scanner-nad-production.up.railway.app/panel
+
+Guardá estas dos URLs.
+
+----------------------------------------------------------
+CÓMO USAR EL DÍA A DÍA
+----------------------------------------------------------
+
+EL DESPACHANTE:
+  1. Abre la URL del celular en su navegador
+  2. Elige su nombre de la lista
+  3. Toca "Escanear"
+  4. Apunta la cámara al código de barras de la etiqueta
+  5. Toca "Confirmar despacho"
+  → Si el código ya fue escaneado antes, avisa que está duplicado
+
+VOS:
+  1. Abrís la URL del panel en tu computadora o celular
+  2. Ingresás tu contraseña
+  3. Ves en tiempo real todos los despachos
+  4. Se actualiza automáticamente cada 4 segundos
+  5. Si llega un despacho nuevo, aparece una notificación
+
+----------------------------------------------------------
+IMPORTAR AL GESTOR V7
+----------------------------------------------------------
+Desde el panel de control, click en "Exportar JSON"
+Eso descarga un archivo con todos los trackings.
+En el Gestor V7, podés importar ese archivo para actualizar
+los estados automáticamente.
+
+----------------------------------------------------------
+SOLUCIÓN DE PROBLEMAS
+----------------------------------------------------------
+"La cámara no funciona en el celular"
+  → El navegador necesita permiso. Cuando pregunte, tocar "Permitir"
+  → Funciona mejor en Chrome o Safari
+  → Si no anda, usar "✏️ Cargar código a mano"
+
+"No puedo acceder al panel"
+  → Verificar la contraseña en las variables de Railway
+  → La contraseña por defecto (si no configuraste) es: nadamin
+
+"El despachante no puede abrir la página"
+  → Verificar que la URL sea correcta
+  → La página funciona con cualquier celular y navegador
+
+==========================================================

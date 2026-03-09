@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel de Despachos — NAD Argentina</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #0f0f1a;
+      display: flex; align-items: center; justify-content: center;
+      min-height: 100vh; color: white;
+    }
+    .login-box {
+      background: #16213e;
+      border-radius: 20px;
+      padding: 40px 36px;
+      width: 360px;
+      border: 1px solid #0f3460;
+      text-align: center;
+    }
+    h1 { font-size: 26px; color: #e94560; margin-bottom: 6px; }
+    p  { color: #aaa; font-size: 14px; margin-bottom: 28px; }
+    input {
+      width: 100%; padding: 14px 16px;
+      border-radius: 10px;
+      border: 2px solid #0f3460;
+      background: #0f0f1a;
+      color: white; font-size: 17px;
+      margin-bottom: 16px;
+    }
+    input:focus { border-color: #e94560; outline: none; }
+    button {
+      width: 100%; padding: 16px;
+      border: none; border-radius: 12px;
+      background: linear-gradient(135deg, #e94560, #c0392b);
+      color: white; font-size: 18px; font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover { opacity: .9; }
+    .error {
+      background: #2c1515;
+      border: 1px solid #e74c3c;
+      color: #e74c3c;
+      padding: 12px; border-radius: 8px;
+      margin-bottom: 16px; font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-box">
+    <h1>📦 NAD Argentina</h1>
+    <p>Panel de control de despachos</p>
+    {% if error %}
+    <div class="error">⚠️ {{ error }}</div>
+    {% endif %}
+    <form method="POST" action="/login">
+      <input type="password" name="clave" placeholder="Contraseña" autofocus>
+      <button type="submit">Ingresar →</button>
+    </form>
+  </div>
+</body>
+</html>
